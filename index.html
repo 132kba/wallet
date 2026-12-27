@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hamyon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:16px;font:16px system-ui;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#111)}
+.card{background:var(--tg-theme-secondary-bg-color,#f2f2f5);border-radius:14px;padding:16px;margin-bottom:14px}
+#bal{font-size:30px;font-weight:700}
+input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid #8884;margin-bottom:10px;background:transparent;color:inherit}
+.row{display:flex;gap:10px}
+button{border:0;color:#fff;font-weight:600}
+#plus{background:#1f9d55}#minus{background:#d64545}
+li{display:flex;justify-content:space-between;gap:10px;padding:6px 0}
+ul{list-style:none;margin:0;padding:0}
+#err{color:#d64545;min-height:20px}
+</style>
+</head>
+<body>
+<div class="card">Qoldiq<div id="bal">0 so’m</div></div>
+<input id="sum" inputmode="numeric" placeholder="Summa">
+<input id="note" maxlength="40" placeholder="Izoh (masalan: tushlik)">
+<div class="row"><button id="plus">+ Kirim</button><button id="minus">− Chiqim</button></div>
+<div id="err"></div>
+<div class="card"><ul id="list"></ul></div>
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand();
+let data = {b: 0, h: []};
+try { data = JSON.parse(new URLSearchParams(location.hash.slice(1)).get('d')) || data; } catch (e) {}
+const money = n => n.toLocaleString('ru-RU') + ' so’m';
+const el = id => document.getElementById(id);
+el('bal').textContent = money(data.b);
+for (const [date, amount, note] of data.h.slice().reverse()) {
+  const li = document.createElement('li');
+  const left = document.createElement('span'), right = document.createElement('b');
+  left.textContent = date.slice(5) + '  ' + note;
+  right.textContent = (amount > 0 ? '+' : '') + money(amount);
+  li.append(left, right);
+  el('list').append(li);
+}
+function save(sign) {
+  const n = el('sum').value.replace(/\s/g, '');
+  if (!/^[1-9]\d{0,11}$/.test(n)) { el('err').textContent = 'Summani raqam bilan yozing'; return; }
+  tg.sendData((sign + n + ' ' + el('note').value.trim()).trim());
+}
+el('plus').onclick = () => save('+');
+el('minus').onclick = () => save('-');
+</script>
+</body>
+</html>
