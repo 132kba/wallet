@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hamyon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--card:#171a24;--line:#ffffff14;--muted:#8b90a5;--in:#34d399;--out:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;background:#0d0f16;color:#f4f5fb;font:16px system-ui,-apple-system,sans-serif}
+main{max-width:460px;margin:auto}
+.hero{padding:24px;border-radius:26px;background:linear-gradient(135deg,#6d5dfc,#a855f7 55%,#ec4899);box-shadow:0 18px 40px #7c3aed55}
+.hero small{opacity:.8}
+#bal{font-size:36px;font-weight:800;letter-spacing:-1px;margin:4px 0 16px}
+.stats{display:flex;gap:10px}
+.stats div{flex:1;padding:10px 12px;border-radius:16px;background:#ffffff26;font-size:13px}
+.stats b{display:block;font-size:16px}
+.panel{margin-top:16px;padding:16px;border-radius:22px;background:var(--card);border:1px solid var(--line)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#0d0f16}
+button{font:inherit;border:0;border-radius:11px;padding:11px;background:none;color:var(--muted);cursor:pointer}
+.tabs .on{background:#262a3a;color:#fff;font-weight:700}
+input{width:100%;border:0;outline:0;background:none;color:inherit;font:inherit}
+#sum{font-size:38px;font-weight:800;text-align:center;padding:18px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chips button{border:1px solid var(--line);padding:7px 12px;font-size:14px}
+#note{padding:13px 14px;border-radius:14px;background:#0d0f16;margin-bottom:12px}
+#save{width:100%;padding:15px;border-radius:16px;font-weight:800;color:#06120d;background:var(--in)}
+#save.out{background:var(--out);color:#1c060a}
+#err{color:var(--out);font-size:14px;text-align:center}
+h3{margin:0 0 8px;font-size:15px;color:var(--muted)}
+li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+li i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#ffffff0d;font-style:normal}
+li span{flex:1}li small{display:block;color:var(--muted)}
+ul{list-style:none;margin:0;padding:0}
+</style>
+</head>
+<body>
+<main>
+<section class="hero">
+<small>Umumiy qoldiq</small>
+<div id="bal"></div>
+<div class="stats"><div>↓ Kirim<b id="inc"></b></div><div>↑ Chiqim<b id="exp"></b></div></div>
+</section>
+<section class="panel">
+<div class="tabs"><button id="tOut" class="on">Chiqim</button><button id="tIn">Kirim</button></div>
+<input id="sum" inputmode="numeric" placeholder="0">
+<div class="chips" id="chips"></div>
+<input id="note" maxlength="40" placeholder="Izoh yozing">
+<button id="save" class="out">Chiqim qo’shish</button>
+<div id="err"></div>
+</section>
+<section class="panel"><h3>Oxirgi yozuvlar</h3><ul id="list"></ul></section>
+</main>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+let data = {b: 0, h: []};
+try { data = JSON.parse(new URLSearchParams(location.hash.slice(1)).get('d')) || data; } catch (e) {}
+const el = id => document.getElementById(id);
+const money = n => n.toLocaleString('ru-RU');
+const total = test => data.h.filter(r => test(r[1])).reduce((s, r) => s + Math.abs(r[1]), 0);
+el('bal').textContent = money(data.b) + ' so’m';
+el('inc').textContent = money(total(a => a > 0));
+el('exp').textContent = money(total(a => a < 0));
+for (const [date, amount, note] of data.h.slice().reverse()) {
+  const li = document.createElement('li'), icon = document.createElement('i');
+  const mid = document.createElement('span'), day = document.createElement('small'), val = document.createElement('b');
+  icon.textContent = amount > 0 ? '↓' : '↑';
+  day.textContent = date.slice(5);
+  mid.append(note || (amount > 0 ? 'Kirim' : 'Chiqim'), day);
+  val.textContent = (amount > 0 ? '+' : '') + money(amount);
+  val.style.color = amount > 0 ? 'var(--in)' : 'var(--out)';
+  li.append(icon, mid, val);
+  el('list').append(li);
+}
+if (!data.h.length) el('list').textContent = 'Hozircha yozuv yo’q';
+let sign = '-';
+function mode(s) {
+  sign = s;
+  el('tOut').classList.toggle('on', s === '-');
+  el('tIn').classList.toggle('on', s === '+');
+  el('save').classList.toggle('out', s === '-');
+  el('save').textContent = s === '-' ? 'Chiqim qo’shish' : 'Kirim qo’shish';
+  el('chips').replaceChildren(...(s === '-' ? ['🍔 Tushlik', '🚕 Yo’l', '📚 O’qish', '🛍 Xarid'] : ['🎓 Stipendiya', '💼 Ish', '🎁 Sovg’a']).map(t => {
+    const b = document.createElement('button');
+    b.textContent = t;
+    b.onclick = () => el('note').value = t;
+    return b;
+  }));
+}
+mode('-');
+el('tOut').onclick = () => mode('-');
+el('tIn').onclick = () => mode('+');
+el('sum').oninput = e => {
+  const digits = e.target.value.replace(/\D/g, '').slice(0, 12);
+  e.target.value = digits ? money(Number(digits)) : '';
+};
+el('save').onclick = () => {
+  const n = el('sum').value.replace(/\D/g, '');
+  if (!Number(n)) { el('err').textContent = 'Summani yozing'; return; }
+  if (!tg || !tg.initData && !location.hash.includes('tgWebApp')) { el('err').textContent = 'Telegram ichida oching'; return; }
+  tg.sendData((sign + Number(n) + ' ' + el('note').value.trim()).trim());
+};
+</script>
+</body>
+</html>
