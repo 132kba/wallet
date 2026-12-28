@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:18px;background:radial-gradient(circle at 50% 0,#1b1710,#08080a 60%);color:#ece6da;font:15px system-ui,sans-serif;overflow-x:hidden}
+canvas{position:fixed;inset:0;z-index:-1}
+.core{width:170px;height:170px;margin:8px auto 14px;position:relative;display:grid;place-items:center}
+.core i{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#c9a86a;border-bottom-color:#c9a86a;animation:spin 4s linear infinite;filter:drop-shadow(0 0 8px #c9a86a)}
+.core i:nth-child(2){inset:18px;border-style:dashed;border-color:#c9a86a55;animation:spin 9s linear infinite reverse}
+.core i:nth-child(3){inset:46px;border:0;background:radial-gradient(#fff,#c9a86a 35%,#c9a86a00 72%);animation:pulse 1.8s ease-in-out infinite}
+h1{text-align:center;margin:0;letter-spacing:10px;font-size:24px;text-shadow:0 0 14px #c9a86a}
+#clock{text-align:center;color:#8d8577;margin:4px 0 18px;letter-spacing:2px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:440px;margin:auto}
+button{position:relative;overflow:hidden;border:1px solid #c9a86a40;border-radius:14px;padding:16px 4px;background:linear-gradient(160deg,#ffffff14,#ffffff03);color:#fff;font:600 13px system-ui;cursor:pointer;box-shadow:inset 0 0 18px -12px var(--c);animation:pop .5s cubic-bezier(.2,.9,.3,1.5) both;animation-delay:var(--d);transition:transform .15s,box-shadow .2s}
+button b{display:block;filter:grayscale(1) sepia(.5);font-size:28px;margin-bottom:6px;animation:float 2.4s ease-in-out infinite alternate;animation-delay:var(--d)}
+button:hover{box-shadow:0 0 26px -2px var(--c),inset 0 0 24px -8px var(--c)}
+button:active{transform:scale(.9)}
+button::after{content:"";position:absolute;top:0;left:-70%;width:40%;height:100%;background:linear-gradient(90deg,#0000,#c9a86a30,#0000);transform:skewX(-20deg);animation:shine 6s infinite;animation-delay:var(--d)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{transform:scale(1.25);opacity:.7}}
+@keyframes pop{from{opacity:0;transform:translateY(30px) scale(.6)}}
+@keyframes float{to{transform:translateY(-5px)}}
+@keyframes shine{60%,100%{left:140%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div class="core"><i></i><i></i><i></i></div>
+<h1>JARVIS</h1>
+<div id="clock"></div>
+<div class="grid" id="grid"></div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const items = [['📊','Hisobot','report'],['🧮','Masala','math'],['📚','So’zlar','words'],['❓','Quiz','quiz'],['🎓','IELTS','ielts'],['🕌','Namoz','namoz'],
+  ['📝','Vazifalar','list'],['🔥','Odatlar','habits'],['💵','Dollar','usd'],['🌤','Ob-havo','weather Tashkent'],['🔋','Batareya','battery'],['🖥','Ekran','screen']];
+const colors = ['#c9a86a','#c9a86a','#c9a86a','#c9a86a','#c9a86a','#c9a86a'];
+items.forEach(([icon, name, command], i) => {
+  const button = document.createElement('button'), big = document.createElement('b');
+  big.textContent = icon;
+  button.append(big, name);
+  button.style.setProperty('--c', colors[i % colors.length]);
+  button.style.setProperty('--d', i * 0.06 + 's');
+  button.onclick = () => {
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('heavy');
+    if (tg) setTimeout(() => tg.sendData('cmd:' + command), 180);
+  };
+  document.getElementById('grid').append(button);
+});
+const clock = () => document.getElementById('clock').textContent = new Date().toLocaleTimeString('ru-RU');
+setInterval(clock, 1000); clock();
+const sky = document.getElementById('sky'), pen = sky.getContext('2d');
+const dots = Array.from({length: 45}, () => [Math.random(), Math.random(), Math.random() * 1.8 + .4]);
+function draw() {
+  sky.width = innerWidth; sky.height = innerHeight;
+  pen.fillStyle = '#c9a86a';
+  for (const d of dots) {
+    d[1] = (d[1] - d[2] / 2600 + 1) % 1;
+    pen.globalAlpha = d[2] / 2.6;
+    pen.beginPath(); pen.arc(d[0] * sky.width, d[1] * sky.height, d[2], 0, 7); pen.fill();
+  }
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
